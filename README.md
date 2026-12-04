@@ -464,7 +464,23 @@ Seeds 1–3 give the same picture:
 - The robustness comes from the Nash product's invariance to how a player scales its own utility. Severity values are geometric (1/2/4/8), so inflating every severity by one level is nearly a pure rescale.
 - An early variant capped the value of no-veto blockers. The evaluation showed the cap made displacement *worse* (0.03 → 0.09), so it was removed.
 
-**Limits.** These results do not carry over to live panels so far. On panels built to imitate live ones, with far more issues than the budget fits, the two rules were nearly tied: displacement 0.41–0.43 vs 0.42–0.44, and voting was slightly ahead on value and blockers. Only the live comparison can settle it. Synthetic panels test the aggregation rule, not the quality of LLM verdicts. Payoffs are assigned from severity points, not elicited from the Judges. The test that matters is the live comparison: `run_live_comparison(subjects, run_fn)` drives real generate-loop runs with each aggregator. It reports rounds to reach the quality threshold, and final scores from a separate, blind panel. That is roadmap Phase 5b.
+### On recorded live panels
+
+The same metrics run on the final verdicts of saved runs, as real Judges wrote them, with `python -m jjv.eval_broker --records ~/.jjv/runs`. Twelve runs so far, most of them on JJV's own design docs and code ([`docs/comparison/replay.md`](docs/comparison/replay.md)):
+
+| Metric (12 live panels, seed 7) | Better | Nash broker | Weighted vote |
+|---|---|---|---|
+| Loud-judge displacement | lower | **0.283** | 0.456 |
+| Noise stability | higher | 0.742 | **0.792** |
+| Veto satisfaction | higher | 1.0 | 1.0 |
+| Judges shut out (avg) | lower | **0.333** | 0.5 |
+| Utilitarian efficiency | higher | 0.993 | **1.0** |
+
+Across seeds 1, 2, 3, 7 and 11 the loud Judge displaces the broker's list by 0.24–0.40 and the vote's by 0.33–0.47; one seed has them level. Judges shut out and efficiency do not depend on the seed. Stability lands on either side (0.67–0.79 vs 0.71–0.80). The two rules' fix lists overlap by 73% on average. So on real findings the broker still resists one inflated voice and leaves fewer Judges with nothing, by a smaller margin than in simulation, at a cost of under one percent of total value. The replay does not apply reputation, and it inflates one real Judge's severities rather than asking a model to be loud, so it tests the rules on real findings, not how Judges would respond to each other under each rule.
+
+### Live comparison
+
+LIVE_COMPARISON_PLACEHOLDER
 
 ## Related work
 

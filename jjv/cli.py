@@ -7,6 +7,7 @@
     jjv suggest --url https://example.com/post
     jjv explain RUN_ID
     jjv render RUN_ID --out run.html
+    jjv compare briefs/ --panel "The Nash Table" --blind-judges technical_writer,maintainer
 
 ``python -m jjv.cli`` does the same from a checkout that is not installed.
 
@@ -27,6 +28,7 @@ from pathlib import Path
 
 from jjv import voter
 from jjv.backend import BackendError, ClaudeBackend
+from jjv.compare import compare, load_briefs, report_markdown, save as save_comparison
 from jjv.cache import cache_key, fingerprint, lookup, remember
 from jjv.explain import explain, step_label
 from jjv.render import render as render_page
@@ -42,9 +44,11 @@ from jjv.suggest import as_data, budget_warning, render, suggest_panel
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="jjv", description=__doc__.split("\n\n")[0])
     ap.add_argument("--version", action="version", version=f"jjv {__version__}")
-    ap.add_argument("mode", choices=["review", "generate", "suggest", "explain", "render"])
+    ap.add_argument("mode", choices=["review", "generate", "suggest", "explain", "render",
+                                     "compare"])
     ap.add_argument("input", nargs="?", help="file holding the subject or brief; - reads "
-                    "stdin. For explain and render, a run id")
+                    "stdin. For explain and render, a run id. For compare, a brief "
+                    "file or a folder of briefs")
     ap.add_argument("--url", help="review the text of this web page instead of a file")
     ap.add_argument("--allow-lost-math", action="store_true",
                     help="run even if formulas could not be read from the content")
@@ -53,6 +57,13 @@ def parser() -> argparse.ArgumentParser:
     who.add_argument("--judges", help="comma-separated archetype ids")
     who.add_argument("--discipline", help="auto-convene the defaults for a discipline")
     ap.add_argument("--repo", help="let Judges read this directory")
+    blind = ap.add_mutually_exclusive_group()
+    blind.add_argument("--blind-panel", help="compare: preset that scores the final drafts; "
+                       "it must share no member with the steering panel")
+    blind.add_argument("--blind-judges", help="compare: comma-separated archetype ids for "
+                       "the blind panel")
+    ap.add_argument("--blind-usd", type=float, default=3.0,
+                    help="compare: spending limit for each blind review")
     ap.add_argument("--no-jury", action="store_true", help="skip the deliberation round")
     ap.add_argument("--explain", action="store_true",
                     help="after the result, show how each section reached its output")
@@ -224,6 +235,47 @@ def render_saved(args) -> int:
     return 0
 
 
+def compare_briefs(args) -> int:
+    """Both rules on every brief, blind-scored, with the worst case printed first."""
+    if not args.input:
+        return fail(args, "compare needs a brief file or a folder of briefs", 2)
+    try:
+        briefs = load_briefs(Path(args.input))
+        panel = convene(args.panel, args.judges.split(",") if args.judges else None,
+                        args.discipline)
+        blind = convene(args.blind_panel,
+                        args.blind_judges.split(",") if args.blind_judges else None)
+    except (KeyError, ValueError, OSError) as e:
+        return fail(args, str(e), 2)
+    config = Config(jury=not args.no_jury, model=args.model, max_usd=args.max_usd,
+                    store=args.store, revision_budget=args.revision_budget,
+                    max_rounds=args.max_rounds, deliberation_rounds=args.deliberation_rounds,
+                    threshold=args.threshold)
+    blind_config = Config(jury=False, aggregator="weighted_vote", model=args.model,
+                          max_usd=args.blind_usd, store=args.store)
+    worst = len(briefs) * 2 * (args.max_usd + args.blind_usd)
+    print(f"{len(briefs)} briefs x 2 rules, each generate run up to ${args.max_usd:g} and each "
+          f"blind review up to ${args.blind_usd:g}: worst case ${worst:.2f}", file=sys.stderr,
+          flush=True)
+    try:
+        progress = Progress()
+        with progress:
+            result = compare(judge_backend(args), briefs, panel, blind, config, blind_config,
+                             progress)
+    except ValueError as e:
+        return fail(args, str(e), 2)
+    path = save_comparison(result, args.store)
+    report = report_markdown(result)
+    if args.out:
+        Path(args.out).write_text(report + "\n", encoding="utf-8")
+    if args.json:
+        print(json.dumps(result, indent=1))
+    else:
+        print(report)
+    print(f"\nComparison {result['id']} saved in {path}", file=sys.stderr)
+    return 0
+
+
 def explain_saved(args) -> int:
     run = load_saved(args)
     if isinstance(run, int):
@@ -307,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
         return explain_saved(args)
     if args.mode == "render":
         return render_saved(args)
+    if args.mode == "compare":
+        return compare_briefs(args)
     if (args.input is None) == (args.url is None):
         return fail(args, "give exactly one of a file or --url", 2)
     panel = None

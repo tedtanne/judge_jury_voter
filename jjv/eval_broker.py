@@ -21,6 +21,10 @@ aggregators on each under a fixed revision budget. It measures:
   Nash product, not the sum, so it is *expected* to trail voting slightly here; the
   metric is reported so the trade is visible, not hidden.
 
+**Replay on recorded live panels (no API key).** ``--records ~/.jjv/runs`` runs the same
+metrics on the final verdicts of saved runs, so the rules are compared on what real
+Judges said rather than on synthetic panels. Reputation is not applied in the replay.
+
 **Live comparison (spends money on real model calls).** ``run_live_comparison`` takes
 real subjects and a ``run_fn(subject, aggregator) -> {"rounds": int, "score": float}``
 that drives the orchestrator's generate loop with either aggregator, and reports rounds
@@ -36,12 +40,14 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import random
 import statistics
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Iterable
 
-from jjv.nash import DEFAULT_COST, SEVERITY_VALUE, NashBroker, _key
+from jjv.nash import DEFAULT_COST, ENDORSE_SHARE, SEVERITY_VALUE, NashBroker, _key
 
 SEVERITIES = ["nit", "minor", "major", "blocker"]
 DIMENSIONS = ["authz", "privacy", "crypto", "complexity", "correctness", "docs", "ux"]
@@ -62,9 +68,18 @@ def weighted_vote_select(verdicts: list[dict], budget: float) -> list[str]:
     raw = {}  # weighted votes use the severities as stated, inflated or not
     for v in verdicts:
         w = float(v.get("weight", 1.0))
+        mine = set()
         for f in v.get("findings", []):
             k = _key(f)
+            mine.add(k)
             raw[k] = raw.get(k, 0.0) + w * SEVERITY_VALUE.get(f.get("severity"), 2.0)
+        # An endorsement is half a vote, as it is half a value to the broker, so the two
+        # rules see the same support and differ only in how they choose.
+        for raw_key in v.get("endorses", []):
+            k = _key({"id": raw_key})
+            if k in findings and k not in mine:
+                mine.add(k)
+                raw[k] = raw.get(k, 0.0) + w * ENDORSE_SHARE * SEVERITY_VALUE[findings[k].severity]
     chosen = list(forced)
     spent = sum(findings[k].cost for k in chosen)
     for k in sorted((k for k in findings if k not in chosen),
@@ -234,6 +249,93 @@ def run_offline(trials: int = 300, seed: int = 7, budget: float = 8.0,
     }
 
 
+def final_verdicts(run: dict) -> list[dict] | None:
+    """The verdicts a saved run voted on: the last round's Jury verdicts, else the Judge
+    verdicts. None for a run that did not finish or has too few Judges to compare on."""
+    if not isinstance(run, dict) or run.get("status") != "done" or not run.get("rounds"):
+        return None
+    rec = run["rounds"][-1]
+    verdicts = rec.get("jury") or rec.get("judge") or []
+    return verdicts if len(verdicts) >= 3 else None
+
+
+def run_records(paths: Iterable[Path], seed: int = 7, reruns: int = 5,
+                budget: float | None = None) -> tuple[dict[str, Result], dict]:
+    """The offline metrics on recorded live panels. Each record's own revision budget is
+    used unless ``budget`` is given. Also reports how often the two rules agree."""
+    rng = random.Random(seed)
+    acc = {name: {"disp": [], "stab": [], "veto": [], "shut": [], "eff": []}
+           for name in AGGREGATORS}
+    agreement, used = [], 0
+    for path in sorted(Path(p) for p in paths):
+        try:
+            run = json.loads(path.read_text())
+        except (OSError, ValueError):
+            continue
+        verdicts = final_verdicts(run)
+        if not verdicts:
+            continue
+        used += 1
+        cap = float(budget or run.get("config", {}).get("revision_budget", 8.0))
+        loud = make_loud(verdicts, rng)
+        noisy = [jitter(verdicts, rng) for _ in range(reruns)]
+        picks = {}
+        for name, select in AGGREGATORS.items():
+            base = select(verdicts, cap)
+            picks[name] = base
+            a = acc[name]
+            a["disp"].append(1.0 - jaccard(base, select(loud, cap)))
+            reruns_picks = [select(v, cap) for v in noisy]
+            a["stab"].append(statistics.mean(
+                jaccard(x, y) for x, y in itertools.combinations(reruns_picks, 2)))
+            a["veto"].append(1.0 if vetoes_satisfied(verdicts, base) else 0.0)
+            a["shut"].append(judges_shut_out(verdicts, base))
+            a["eff"].append(utilitarian_efficiency(verdicts, base, cap))
+        agreement.append(jaccard(picks["nash_broker"], picks["weighted_vote"]))
+    results = {
+        name: Result(name, *(round(statistics.mean(a[m]), 3) if a[m] else 0.0
+                             for m in ("disp", "stab", "veto", "shut", "eff")))
+        for name, a in acc.items()
+    }
+    meta = {"records": used,
+            "rule_agreement": round(statistics.mean(agreement), 3) if agreement else None}
+    return results, meta
+
+
+def report_records_markdown(results: dict[str, Result], meta: dict, seed: int,
+                            source: str) -> str:
+    nb, wv = results["nash_broker"], results["weighted_vote"]
+    rows = [
+        ("Loud-judge displacement", "loud_judge_displacement", "lower"),
+        ("Noise stability", "noise_stability", "higher"),
+        ("Veto satisfaction", "veto_satisfaction", "higher"),
+        ("Judges shut out (avg)", "judges_shut_out", "lower"),
+        ("Utilitarian efficiency", "utilitarian_efficiency", "higher"),
+    ]
+    out = [
+        "## Broker evaluation (replay on recorded live panels)",
+        "",
+        f"{meta['records']} saved runs from `{source}`, seed {seed}. The final verdicts of "
+        "each run, as real Judges wrote them, with each run's own revision budget. "
+        f"Reproduce with `python -m jjv.eval_broker --records {source} --seed {seed}`.",
+        "",
+        "| Metric | Better | Nash broker | Weighted vote |",
+        "|---|---|---|---|",
+    ]
+    for label, attr, better in rows:
+        out.append(f"| {label} | {better} | {getattr(nb, attr)} | {getattr(wv, attr)} |")
+    agree = meta["rule_agreement"]
+    out += [
+        "",
+        f"The two rules' fix lists overlapped by {agree:.0%} on average (mean Jaccard "
+        f"{agree})." if agree is not None else "No run had enough Judges to compare.",
+        "Reputation is not applied in the replay, and a loud Judge is simulated by inflating "
+        "one real Judge's severities, so this tests the rules on real findings, not how "
+        "Judges would respond to each other under each rule.",
+    ]
+    return "\n".join(out)
+
+
 def report_markdown(results: dict[str, Result], trials: int, seed: int,
                     budget: float) -> str:
     rows = [
@@ -293,9 +395,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--budget", type=float, default=8.0)
     ap.add_argument("--out", help="write the Markdown report here as well as stdout")
+    ap.add_argument("--records", help="replay on the saved runs in this folder instead of "
+                    "synthetic panels, for example ~/.jjv/runs")
     args = ap.parse_args(argv)
-    md = report_markdown(run_offline(args.trials, args.seed, args.budget),
-                         args.trials, args.seed, args.budget)
+    if args.records:
+        folder = Path(args.records).expanduser()
+        results, meta = run_records(folder.glob("*.json"), seed=args.seed)
+        md = report_records_markdown(results, meta, args.seed, args.records)
+    else:
+        md = report_markdown(run_offline(args.trials, args.seed, args.budget),
+                             args.trials, args.seed, args.budget)
     print(md)
     if args.out:
         import os
