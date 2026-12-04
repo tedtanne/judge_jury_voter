@@ -180,7 +180,7 @@ A finished review is reused when the same content is reviewed again with the sam
 | Voter | Deterministic tally: consensus score, decision by veto policy, ranked findings, dissents | `jjv/voter.py`, `jjv/verdicts.py` |
 | Run viewer | One static page from a saved run: the room, convergence, findings, the bargain and the decision rule. Four rendered runs are in `docs/runs/` | `jjv/render.py`, `jjv/explain.py` |
 | Evaluation | Nash broker vs weighted voting: offline simulation plus a live-comparison hook | `jjv/eval_broker.py` |
-| Tests and CI | 421 unit tests; GitHub Actions runs them on Python 3.10–3.12 along with the evaluation | `tests/`, `.github/workflows/tests.yml` |
+| Tests and CI | Unit tests; GitHub Actions runs them on Python 3.10–3.12 along with the evaluation | `tests/`, `.github/workflows/tests.yml` |
 | Design docs | The full swarm architecture and roadmap, the broker spec, the domain-agent library map, and the catalog | `docs/` |
 
 **Status.** This repository holds the full archetype registry (58 archetypes, 25 presets, every preset member defined), the negotiation layer and its evaluation, the orchestrator, the Voter, a CLI and a static run viewer. Still to come: the FastAPI backend and web UI, and the live broker comparison on real subjects.
@@ -422,7 +422,7 @@ Work from a checkout with an editable install, so `jjv` runs your edits:
 git clone https://github.com/tedtanne/judge_jury_voter && cd judge_jury_voter
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[live,test]"                      # or -r requirements-live.txt, the same thing
-pytest -q                                          # 421 unit tests, no API key needed
+pytest -q                                          # unit tests, no API key needed
 bash scripts/run_tests.sh                          # the same, with reports/: log, junit.xml, coverage, summary
 python -m jjv.registry > docs/archetypes.md        # regenerate the archetype catalog
 python -m jjv.registry --readme                    # regenerate the roster in this README
