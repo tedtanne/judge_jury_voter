@@ -58,3 +58,42 @@ def test_live_comparison_with_stub_runner():
         return {"rounds": 2 if aggregator == "nash_broker" else 3, "score": 4.0}
     s = E.run_live_comparison(["a", "b"], run_fn)
     assert s["nash_broker"]["mean_rounds"] == 2 and s["weighted_vote"]["subjects"] == 2
+
+
+def test_weighted_vote_counts_endorsements_like_the_broker():
+    a = {"archetype_id": "a", "weight": 1.0, "veto": False, "veto_dimensions": [],
+         "recommendation": "revise",
+         "findings": [{"id": "A-1", "title": "f", "severity": "major", "dimension": "x"}]}
+    b = {"archetype_id": "b", "weight": 1.0, "veto": False, "veto_dimensions": [],
+         "recommendation": "revise", "endorses": ["A-1"],
+         "findings": [{"id": "B-1", "title": "g", "severity": "major", "dimension": "x"}]}
+    # One major fits the budget. Without the endorsement the two tie and the first id wins
+    # either way; with it, A-1 has 1.5 votes to B-1's 1 whichever order the Judges come in.
+    assert E.weighted_vote_select([b, a], 2.0) == ["a-1"]
+    b_no = {**b, "endorses": []}
+    assert E.weighted_vote_select([b_no, a], 2.0) == ["a-1"]  # tie, lexicographic
+    c = {**b, "findings": [{"id": "B-1", "title": "g", "severity": "major", "dimension": "x"}],
+         "weight": 1.2, "endorses": []}
+    assert E.weighted_vote_select([c, a], 2.0) == ["b-1"]
+    c_endorsing = {**c, "endorses": ["A-1"]}
+    assert E.weighted_vote_select([c_endorsing, a], 2.0) == ["a-1"]
+
+
+def test_replay_on_saved_runs_uses_final_verdicts_and_skips_the_rest(tmp_path):
+    import json
+    from jjv.orchestrator import convene
+    from tests.test_orchestrator import Fake, review
+    panel = convene("The Nash Table")
+    for i in range(2):
+        run = review(Fake(cost=0.0), panel, store=str(tmp_path))
+        (tmp_path / f"{run['id']}.json").write_text(json.dumps(run))
+    (tmp_path / "reputation.json").write_text("{}")
+    (tmp_path / "broken.json").write_text("not json")
+    results, meta = E.run_records(tmp_path.glob("*.json"))
+    assert meta["records"] == 2 and 0.0 <= meta["rule_agreement"] <= 1.0
+    for res in results.values():
+        assert 0.0 <= res.noise_stability <= 1.0
+    assert E.final_verdicts({"status": "failed", "rounds": []}) is None
+    out = tmp_path / "live.md"
+    assert E.main(["--records", str(tmp_path), "--out", str(out)]) == 0
+    assert "recorded live panels" in out.read_text() and "2 saved runs" in out.read_text()

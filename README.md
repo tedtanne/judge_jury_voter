@@ -180,7 +180,7 @@ A finished review is reused when the same content is reviewed again with the sam
 | Voter | Deterministic tally: consensus score, decision by veto policy, ranked findings, dissents | `jjv/voter.py`, `jjv/verdicts.py` |
 | Run viewer | One static page from a saved run: the room, convergence, findings, the bargain and the decision rule. Four rendered runs are in `docs/runs/` | `jjv/render.py`, `jjv/explain.py` |
 | Evaluation | Nash broker vs weighted voting: offline simulation plus a live-comparison hook | `jjv/eval_broker.py` |
-| Tests and CI | 421 unit tests; GitHub Actions runs them on Python 3.10–3.12 along with the evaluation | `tests/`, `.github/workflows/tests.yml` |
+| Tests and CI | Unit tests; GitHub Actions runs them on Python 3.10–3.12 along with the evaluation | `tests/`, `.github/workflows/tests.yml` |
 | Design docs | The full swarm architecture and roadmap, the broker spec, the domain-agent library map, and the catalog | `docs/` |
 
 **Status.** This repository holds the full archetype registry (58 archetypes, 25 presets, every preset member defined), the negotiation layer and its evaluation, the orchestrator, the Voter, a CLI and a static run viewer. Still to come: the FastAPI backend and web UI, and the live broker comparison on real subjects.
@@ -422,7 +422,7 @@ Work from a checkout with an editable install, so `jjv` runs your edits:
 git clone https://github.com/tedtanne/judge_jury_voter && cd judge_jury_voter
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[live,test]"                      # or -r requirements-live.txt, the same thing
-pytest -q                                          # 421 unit tests, no API key needed
+pytest -q                                          # unit tests, no API key needed
 bash scripts/run_tests.sh                          # the same, with reports/: log, junit.xml, coverage, summary
 python -m jjv.registry > docs/archetypes.md        # regenerate the archetype catalog
 python -m jjv.registry --readme                    # regenerate the roster in this README
@@ -464,7 +464,23 @@ Seeds 1–3 give the same picture:
 - The robustness comes from the Nash product's invariance to how a player scales its own utility. Severity values are geometric (1/2/4/8), so inflating every severity by one level is nearly a pure rescale.
 - An early variant capped the value of no-veto blockers. The evaluation showed the cap made displacement *worse* (0.03 → 0.09), so it was removed.
 
-**Limits.** These results do not carry over to live panels so far. On panels built to imitate live ones, with far more issues than the budget fits, the two rules were nearly tied: displacement 0.41–0.43 vs 0.42–0.44, and voting was slightly ahead on value and blockers. Only the live comparison can settle it. Synthetic panels test the aggregation rule, not the quality of LLM verdicts. Payoffs are assigned from severity points, not elicited from the Judges. The test that matters is the live comparison: `run_live_comparison(subjects, run_fn)` drives real generate-loop runs with each aggregator. It reports rounds to reach the quality threshold, and final scores from a separate, blind panel. That is roadmap Phase 5b.
+### On recorded live panels
+
+The same metrics run on the final verdicts of saved runs, as real Judges wrote them, with `python -m jjv.eval_broker --records ~/.jjv/runs`. Twelve runs so far, most of them on JJV's own design docs and code ([`docs/comparison/replay.md`](docs/comparison/replay.md)):
+
+| Metric (12 live panels, seed 7) | Better | Nash broker | Weighted vote |
+|---|---|---|---|
+| Loud-judge displacement | lower | **0.283** | 0.456 |
+| Noise stability | higher | 0.742 | **0.792** |
+| Veto satisfaction | higher | 1.0 | 1.0 |
+| Judges shut out (avg) | lower | **0.333** | 0.5 |
+| Utilitarian efficiency | higher | 0.993 | **1.0** |
+
+Across seeds 1, 2, 3, 7 and 11 the loud Judge displaces the broker's list by 0.24–0.40 and the vote's by 0.33–0.47; one seed has them level. Judges shut out and efficiency do not depend on the seed. Stability lands on either side (0.67–0.79 vs 0.71–0.80). The two rules' fix lists overlap by 73% on average. So on real findings the broker still resists one inflated voice and leaves fewer Judges with nothing, by a smaller margin than in simulation, at a cost of under one percent of total value. The replay does not apply reputation, and it inflates one real Judge's severities rather than asking a model to be loud, so it tests the rules on real findings, not how Judges would respond to each other under each rule.
+
+### Live comparison
+
+LIVE_COMPARISON_PLACEHOLDER
 
 ## Related work
 
