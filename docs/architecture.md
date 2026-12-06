@@ -102,8 +102,8 @@ Several controls keep the swarm useful and bounded. **Budgets**: every run carri
 - **The Voter** (`jjv/voter.py`) and the verdict contract (`jjv/verdicts.py`). The Voter is a deterministic tally; no synthesis agent yet.
 - **Inputs and outputs.** `--url` reads web pages and keeps formulas as LaTeX (`jjv/fetch.py`). Optional Docling reads PDF and Office files (`jjv/parse.py`). `--json` returns results as data (`jjv/report.py`), and finished reviews of the same content are reused (`jjv/cache.py`). `suggest` recommends a panel, and `--explain` shows the sums behind a result (`jjv/suggest.py`, `jjv/explain.py`).
 - **The run viewer** (`jjv/render.py`). `jjv render RUN_ID` writes one static page from a saved record, with no script or network fetch: the room, convergence, findings, the bargain and the decision rule. Four runs are rendered under `docs/runs/` and served by GitHub Pages. It is the first slice of the web interface, and the view the live comparison will use.
-- **Other models and clients.** `jjv/harness.py` reaches Claude, OpenAI, xAI and Gemini through their public APIs, and `jjv/mcp_server.py` lets MCP clients call JJV. Neither has made a live provider call yet.
-- **421 passing tests**, no API key or SDK needed, run by CI on Python 3.10–3.12 together with the evaluation.
+- **Other models and clients.** `jjv/harness.py` reaches Claude, OpenAI, xAI and Gemini through their public APIs (`docs/providers.example.json` ships with `claude-opus-5-5`, `gpt-6-astra`, `grok-4.7` and `gemini-4-carbon`), and `jjv/mcp_server.py` lets MCP clients call JJV. Neither has made a live provider call yet.
+- **430 passing tests**, no API key or SDK needed, run by CI on Python 3.10–3.12 together with the evaluation.
 
 **Orchestrator decisions worth knowing:**
 - Nash_Agent is not a player. It holds no stake, so its own findings reach the Voter but are not bargained over. One reaches a fix list only if a Judge links a finding to it.
