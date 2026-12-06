@@ -36,14 +36,13 @@ JUDGES = [("Simplifier", 3.0, 2.636), ("Security", 3.25, 3.25), ("Product", 3.28
           ("Staff Eng.", 3.182, 2.909), ("Nash_Agent", 2.731, 2.5)]
 CONSENSUS = 2.857
 
-THEMES = {
-    "light": dict(paper="#f3f2ec", surface="#ffffff", line="#e4e1d7", ink="#1b1d24",
-                  ink2="#4a4e5a", dim="#797f8c", accent="#3f57b8", accent_soft="#3f57b8",
-                  approve="#2f8f66", revise="#c07f22", reject="#c1483f"),
-    "dark": dict(paper="#111319", surface="#181b23", line="#2b303c", ink="#e8e9ef",
-                 ink2="#b3b9c6", dim="#8b93a3", accent="#89a0f2", accent_soft="#89a0f2",
-                 approve="#4cc78d", revise="#e0a545", reject="#ec6a60"),
-}
+# Plot colors, terminal style on black: bright blue (the bundles, search path and
+# settlement), bright red (the budget and reject line), terminal green (approve and gains)
+# and bright white (the Judges, titles and equations). Both themes use the same palette.
+_TERMINAL = dict(paper="#000000", surface="#0a0a0a", line="#262626", ink="#ffffff",
+                 ink2="#c8c8c8", dim="#8c8c8c", accent="#2f86ff", accent_soft="#2f86ff",
+                 approve="#00d700", revise="#ffffff", reject="#ff2b2b")
+THEMES = {"light": dict(_TERMINAL), "dark": dict(_TERMINAL)}
 
 
 # ---------------------------------------------------------------------------
