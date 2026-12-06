@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06
+
+### Changed
+- **Provider defaults.** `docs/providers.example.json` now ships with each provider's strongest model and its list price, checked against the providers' own pages: `claude-opus-5-5` ($4/$20 per million tokens in/out), `gpt-6-astra` ($10/$50), `grok-4.7` ($2/$6) and `gemini-4-carbon` ($4/$20). Copied as `~/.jjv/providers.json` it works with only the keys set. Each entry has a `comment` field, which JJV ignores. A test loads the file as shipped.
+- **The README hero is recolored** for a terminal look: a black background in both themes, bright blue for the bundles, search path and settlement, bright red for the budget and reject line, terminal green for approve and gains, and bright white for the Judges, titles and equations. Only colors changed.
+
 ## 2026-11-14
 
 Changes from running JJV on its own design docs: The Nash Table on `docs/nash-agent.md` and AI System Review on `docs/architecture.md`.

@@ -343,3 +343,12 @@ def test_a_full_panel_runs_on_a_public_provider_with_no_agent_sdk(monkeypatch):
     run = asyncio.run(Orchestrator(backend, Config()).review("the idea", convene("Docs Crit")))
     assert run["status"] == "done" and run["result"]["decision"] == "approve"
     assert run["cost_usd"] > 0
+
+
+def test_example_settings_load_as_shipped():
+    """docs/providers.example.json works once copied: every model and price is filled in."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "docs" / "providers.example.json"
+    loaded = {p.name: p for p in H.load_providers(path)}
+    assert sorted(loaded) == ["claude", "gemini", "openai", "xai"]
+    assert all(p.usd_per_mtok_in > 0 and p.usd_per_mtok_out > 0 for p in loaded.values())

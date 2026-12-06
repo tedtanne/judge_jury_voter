@@ -2,7 +2,7 @@
 title: Model providers
 description: How to run JJV on public model APIs with your own keys, and how to send several models' answers through the panel.
 status: draft
-updated: 2026-11-06
+updated: 2026-12-06
 ---
 
 # Model providers
@@ -14,7 +14,16 @@ The harness assumes nothing about who runs it. Every provider, Claude included, 
 ## Setup
 
 1. Copy the settings file: `cp docs/providers.example.json ~/.jjv/providers.json`.
-2. Fill in a model name and the price per million tokens for each provider you use. Prices are required, because these APIs report tokens rather than dollars, so a spending limit cannot work without them. Check them against each provider's price list.
+2. Check the model name and the price per million tokens for each provider you use. The example ships with each provider's strongest model and its list price, checked against the providers' own pages on 2026-12-06. Change them if needed:
+
+   | Provider | Model | USD per million tokens, in / out |
+   |---|---|---|
+   | `claude` | `claude-opus-5-5` | 4 / 20 |
+   | `openai` | `gpt-6-astra` | 10 / 50 |
+   | `xai` | `grok-4.7` | 2 / 6 |
+   | `gemini` | `gemini-4-carbon` | 4 / 20 |
+
+   Prices are required, because these APIs report tokens rather than dollars, so a spending limit cannot work without them. Models and prices change, so check them against each provider's price list. xAI bills prompts of 200K tokens or more at double these rates, and the spending limit uses the base rate. Each entry's `comment` field is a note for you; JJV ignores it.
 3. Put keys in your environment, never in the settings file: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`.
 4. Install the `live` extra, as in [Install](../README.md#1-install): `pip install "judge-jury-voter[live] @ git+https://github.com/tedtanne/judge_jury_voter"`, or `pip install -e ".[live]"` from a checkout.
 
