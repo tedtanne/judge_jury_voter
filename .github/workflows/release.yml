@@ -36,9 +36,14 @@ jobs:
           pip install -e ".[test]"
           pytest -q
 
+      # The README's relative links and images resolve on GitHub but not on PyPI.
+      # Point them at this tag in the build's copy only; the repository is unchanged.
+      - name: Absolute links in the README for PyPI
+        run: python scripts/pypi_readme.py --ref "$GITHUB_REF_NAME"
+
       - name: Build the sdist and wheel
         run: |
-          pip install build twine
+          pip install build twine "readme_renderer[md]"
           python -m build
           twine check --strict dist/*
 

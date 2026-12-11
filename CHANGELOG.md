@@ -4,6 +4,7 @@
 
 ### Added
 - **Releases on PyPI.** `.github/workflows/release.yml` publishes `judge-jury-voter` to PyPI when a version tag is pushed, using trusted publishing, so no token is stored. It checks that the tag matches `jjv.__version__`, runs the tests, and installs the built wheel before uploading. `docs/releasing.md` has the one-time setup and the steps for each release.
+- **The README works on PyPI.** `scripts/pypi_readme.py` runs in the release build and points the README's relative links, in-page anchors and the hero image at the release tag on GitHub, so they resolve on the package page. The README in the repository keeps its relative links.
 
 ### Changed
 - **Install from PyPI.** The README now installs with `pipx install "judge-jury-voter[live]"` (or `uv tool install`, or pip in a virtual environment), and versions can be pinned. Installing from GitHub still works for unreleased changes on `main`.

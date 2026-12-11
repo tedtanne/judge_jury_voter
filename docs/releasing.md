@@ -1,6 +1,6 @@
 # Releasing
 
-JJV is published to PyPI as [`judge-jury-voter`](https://pypi.org/p/judge-jury-voter) by `.github/workflows/release.yml`. The workflow runs only when a tag like `v0.2.0` is pushed. It checks that the tag matches `jjv.__version__`, runs the tests, builds the sdist and wheel, checks them with `twine check`, installs the wheel in a fresh environment, runs `jjv --version`, and then publishes.
+JJV is published to PyPI as [`judge-jury-voter`](https://pypi.org/p/judge-jury-voter) by `.github/workflows/release.yml`. The workflow runs only when a tag like `v0.2.0` is pushed. It checks that the tag matches `jjv.__version__`, runs the tests, points the README's relative links and images at the tag (`scripts/pypi_readme.py`, since PyPI cannot resolve them; only the build's copy changes), builds the sdist and wheel, checks them with `twine check`, installs the wheel in a fresh environment, runs `jjv --version`, and then publishes.
 
 Publishing uses [PyPI trusted publishing](https://docs.pypi.org/trusted-publishers/): PyPI accepts uploads from this workflow through GitHub's OIDC token, so no PyPI token is stored anywhere.
 
