@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Releases on PyPI.** `.github/workflows/release.yml` publishes `judge-jury-voter` to PyPI when a version tag is pushed, using trusted publishing, so no token is stored. It checks that the tag matches `jjv.__version__`, runs the tests, and installs the built wheel before uploading. `docs/releasing.md` has the one-time setup and the steps for each release.
+
+### Changed
+- **Install from PyPI.** The README now installs with `pipx install "judge-jury-voter[live]"` (or `uv tool install`, or pip in a virtual environment), and versions can be pinned. Installing from GitHub still works for unreleased changes on `main`.
+- **License metadata** uses the SPDX form (`license = "Apache-2.0"`, with `LICENSE` and `NOTICE` as `license-files`). The old table form is deprecated and setuptools stops building it after 2027-02-18. The build now needs setuptools 77 or newer, which pip fetches on its own.
+
 ## 2026-12-06
 
 ### Changed
