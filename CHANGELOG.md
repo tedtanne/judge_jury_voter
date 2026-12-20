@@ -4,6 +4,15 @@
 
 ### Added
 - **Keys in a `.env` file.** `jjv` and `jjv-mcp` read `.env` files at startup (`jjv/envfile.py`, standard library only). A file named by `JJV_ENV_FILE` and `~/.jjv/.env` may set any variable; a `.env` in the current directory may set only `*_API_KEY` names, so a repository under review cannot redirect your keys. Variables already in the environment win, and empty values set nothing. `.env.example` lists the four provider keys, and `.env.*` is now gitignored too. See `docs/providers.md#keys-in-a-env-file`.
+
+### Changed
+- **GitHub Actions run on Node 24.** The workflows use `actions/checkout@v7`, `actions/setup-python@v7`, `actions/upload-artifact@v7` and `actions/download-artifact@v8`, which ends GitHub's Node 20 deprecation warning. A download whose hash does not match now fails the release.
+
+## 0.1.0 — 2026-12-19
+
+The first release on PyPI: https://pypi.org/project/judge-jury-voter/0.1.0/
+
+### Added
 - **Releases on PyPI.** `.github/workflows/release.yml` publishes `judge-jury-voter` to PyPI when a version tag is pushed, using trusted publishing, so no token is stored. It checks that the tag matches `jjv.__version__`, runs the tests, and installs the built wheel before uploading. `docs/releasing.md` has the one-time setup and the steps for each release.
 - **The README works on PyPI.** `scripts/pypi_readme.py` runs in the release build and points the README's relative links, in-page anchors and the hero image at the release tag on GitHub, so they resolve on the package page. The README in the repository keeps its relative links.
 
