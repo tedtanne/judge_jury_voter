@@ -1,6 +1,7 @@
 # Judge_Jury_Voter
 
 ![tests](https://github.com/tedtanne/judge_jury_voter/actions/workflows/tests.yml/badge.svg)
+[![PyPI](https://img.shields.io/pypi/v/judge-jury-voter)](https://pypi.org/project/judge-jury-voter/)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg">
@@ -22,6 +23,8 @@ The distinctive piece is **Nash_Agent**, a game-theoretic broker that runs durin
 
 ## What's new
 
+- **JJV is on PyPI.** Version 0.1.0 is out as [`judge-jury-voter`](https://pypi.org/project/judge-jury-voter/): `pipx install "judge-jury-voter[live]"`, and pin a version with `==0.1.0`. Releases are built and published by GitHub Actions with PyPI trusted publishing, so no upload token exists. If you installed from GitHub, switch to PyPI. See [Install](#1-install).
+- **Keys in a `.env` file** (on `main`, in the next release). Copy [`.env.example`](.env.example) to `.env` instead of exporting keys in your shell profile. A `.env` in the directory JJV runs in may set only `*_API_KEY` names, so a repository under review cannot redirect your keys. See [Keys in a .env file](docs/providers.md#keys-in-a-env-file).
 - **A page for every run.** `jjv render RUN_ID --out run.html` turns a saved run into one static page: each Judge's score before and after the Jury and what changed its mind, the findings with who raised and backed each, the bargain with the gain per Judge, and the decision rule. See [Watch a panel change its mind](#watch-a-panel-change-its-mind).
 - **`pip install` and two commands.** JJV is a package: `jjv` runs panels and `jjv-mcp` serves them to an MCP client, with no checkout or `PYTHONPATH`. See [Get started](#get-started).
 - **Run records name the model** that answered each call, and `--explain` lists them. In the Jury round each Judge's share of the budget follows what it cost in the Judge round, so a Judge reading a repository is no longer cut off mid-reply.
