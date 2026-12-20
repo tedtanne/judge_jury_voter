@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-19
+
 ### Added
 - **Keys in a `.env` file.** `jjv` and `jjv-mcp` read `.env` files at startup (`jjv/envfile.py`, standard library only). A file named by `JJV_ENV_FILE` and `~/.jjv/.env` may set any variable; a `.env` in the current directory may set only `*_API_KEY` names, so a repository under review cannot redirect your keys. Variables already in the environment win, and empty values set nothing. `.env.example` lists the four provider keys, and `.env.*` is now gitignored too. See `docs/providers.md#keys-in-a-env-file`.
 
