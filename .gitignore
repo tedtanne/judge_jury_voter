@@ -12,6 +12,8 @@ reports/
 
 # Secrets and local data — never commit
 .env
+.env.*
+!.env.example
 *.pem
 *.p12
 data/

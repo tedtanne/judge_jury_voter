@@ -15,6 +15,7 @@ when to spend. The client cannot raise any limit: they come from the environment
     JJV_JUDGE_PROVIDER        run Judges on this provider, not the Claude Agent SDK
     JJV_PROVIDERS_FILE        default ~/.jjv/providers.json
     JJV_STORE                 default ~/.jjv/runs
+    JJV_ENV_FILE              a .env file to read; see jjv/envfile.py for the files read
 
 Run limits are soft: a model call in flight finishes, so a run can pass its limit somewhat.
 Runs take minutes, so paid tools return a job id at once, and ``get_run`` reports progress.
@@ -28,11 +29,12 @@ import json
 import os
 import re
 import secrets
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from jjv import __version__, registry
+from jjv import __version__, envfile, registry
 from jjv.cache import cache_key, fingerprint, lookup, remember
 from jjv.explain import explain, step_label
 from jjv.fetch import FetchError, fetch_text
@@ -394,6 +396,12 @@ def build_server(service: Service):
 
 
 def main() -> None:
+    try:
+        _, skipped = envfile.load()
+    except envfile.EnvFileError as e:
+        sys.exit(f"jjv-mcp: {e}")
+    if skipped:
+        print(envfile.skipped_note(skipped), file=sys.stderr)
     service = Service(os.environ.get("JJV_STORE", "~/.jjv/runs"), Limits.from_env())
     build_server(service).run("stdio")
 
