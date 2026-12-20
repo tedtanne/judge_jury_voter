@@ -56,18 +56,26 @@ Render your own with `jjv render RUN_ID --out run.html`. The page names who is b
 JJV is a Python package. Installing it gives you two commands: `jjv`, the panel runner, and `jjv-mcp`, the MCP server. Python 3.10 or newer.
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate     # any virtual environment works
-pip install "judge-jury-voter[live] @ git+https://github.com/tedtanne/judge_jury_voter"
+pipx install "judge-jury-voter[live]"      # or: uv tool install "judge-jury-voter[live]"
 jjv --version
 ```
+
+[pipx](https://pipx.pypa.io) and [uv](https://docs.astral.sh/uv/) put `jjv` and `jjv-mcp` on your `PATH` in an environment of their own. Plain pip in a virtual environment works too:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install "judge-jury-voter[live]"
+```
+
+Pin a version with `"judge-jury-voter[live]==0.1.0"`; releases are listed in the [changelog](CHANGELOG.md). For unreleased changes on `main`, install from GitHub: `pip install "judge-jury-voter[live] @ git+https://github.com/tedtanne/judge_jury_voter"`.
 
 The `live` extra is what most people want. The others are for a smaller or a larger install; each includes the ones above it.
 
 | You want to | Install | Size |
 |---|---|---|
-| Only the kernel, the registry and the broker evaluation, no model calls | `pip install "git+https://github.com/tedtanne/judge_jury_voter"` | Small, standard library only |
-| Review code, text and web pages with real models | `pip install "judge-jury-voter[live] @ git+https://github.com/tedtanne/judge_jury_voter"` | Small |
-| Also review PDF, Word, PowerPoint and Excel files | `pip install "judge-jury-voter[parse] @ git+https://github.com/tedtanne/judge_jury_voter"` | About 1.5 GB, plus about 1 GB of models on first use |
+| Only the kernel, the registry and the broker evaluation, no model calls | `pip install judge-jury-voter` | Small, standard library only |
+| Review code, text and web pages with real models | `pip install "judge-jury-voter[live]"` | Small |
+| Also review PDF, Word, PowerPoint and Excel files | `pip install "judge-jury-voter[parse]"` | About 1.5 GB, plus about 1 GB of models on first use |
 
 Without `parse`, everything else still works, and a document file stops with a message saying what to install. To work on JJV itself, see [Developing](#developing).
 
@@ -110,7 +118,7 @@ Text files, code and web pages work with no extra install. Web pages keep formul
 PDF, Word, PowerPoint and Excel files need [Docling](https://github.com/docling-project/docling), which is large (about 1.5 GB, plus about 1 GB of models on first use) and runs on your machine:
 
 ```bash
-pip install "judge-jury-voter[parse] @ git+https://github.com/tedtanne/judge_jury_voter"
+pip install "judge-jury-voter[parse]"
 jjv review paper.pdf --panel "Paper Review" --max-usd 8
 jjv review --url https://arxiv.org/pdf/1706.03762 --panel "Paper Review" --max-usd 8
 ```
@@ -433,6 +441,8 @@ python scripts/make_hero.py                        # regenerate the hero above
 Everything except live runs uses the Python standard library alone; the package has no required dependencies, and pins for the `live`, `parse` and `test` extras live in `pyproject.toml`. The `requirements*.txt` files install those extras. `python -m jjv.cli` and `python -m jjv.mcp_server` do what `jjv` and `jjv-mcp` do, for a checkout that is not installed.
 
 CI (`.github/workflows/tests.yml`) installs the package, checks the `jjv` command and runs the suite on Python 3.10–3.12 for every push and pull request. Results, per-module coverage, and the broker evaluation appear on each run's **Summary** page. No API key is used in CI.
+
+Releases go to PyPI from `.github/workflows/release.yml` when a version tag is pushed; [`docs/releasing.md`](docs/releasing.md) has the steps.
 
 ## Evaluation
 

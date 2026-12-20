@@ -25,7 +25,7 @@ The harness assumes nothing about who runs it. Every provider, Claude included, 
 
    Prices are required, because these APIs report tokens rather than dollars, so a spending limit cannot work without them. Models and prices change, so check them against each provider's price list. xAI bills prompts of 200K tokens or more at double these rates, and the spending limit uses the base rate. Each entry's `comment` field is a note for you; JJV ignores it.
 3. Put keys in your environment, never in the settings file: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`.
-4. Install the `live` extra, as in [Install](../README.md#1-install): `pip install "judge-jury-voter[live] @ git+https://github.com/tedtanne/judge_jury_voter"`, or `pip install -e ".[live]"` from a checkout.
+4. Install the `live` extra, as in [Install](../README.md#1-install): `pip install "judge-jury-voter[live]"`, or `pip install -e ".[live]"` from a checkout.
 
 ## Ask several models, then run the panel
 
