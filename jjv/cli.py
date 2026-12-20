@@ -28,6 +28,7 @@ from pathlib import Path
 
 from jjv import voter
 from jjv.backend import BackendError, ClaudeBackend
+from jjv import envfile
 from jjv.compare import compare, load_briefs, report_markdown, save as save_comparison
 from jjv.cache import cache_key, fingerprint, lookup, remember
 from jjv.explain import explain, step_label
@@ -355,6 +356,12 @@ def show(args, run: dict, *, cached: bool, content_fingerprint: str | None,
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
+    try:
+        _, skipped = envfile.load()
+    except envfile.EnvFileError as e:
+        return fail(args, str(e), 2)
+    if skipped:
+        print(envfile.skipped_note(skipped), file=sys.stderr)
     if args.mode == "explain":
         return explain_saved(args)
     if args.mode == "render":

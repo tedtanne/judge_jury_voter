@@ -2,7 +2,7 @@
 title: Model providers
 description: How to run JJV on public model APIs with your own keys, and how to send several models' answers through the panel.
 status: draft
-updated: 2026-12-06
+updated: 2026-12-19
 ---
 
 # Model providers
@@ -24,8 +24,22 @@ The harness assumes nothing about who runs it. Every provider, Claude included, 
    | `gemini` | `gemini-4-carbon` | 4 / 20 |
 
    Prices are required, because these APIs report tokens rather than dollars, so a spending limit cannot work without them. Models and prices change, so check them against each provider's price list. xAI bills prompts of 200K tokens or more at double these rates, and the spending limit uses the base rate. Each entry's `comment` field is a note for you; JJV ignores it.
-3. Put keys in your environment, never in the settings file: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`.
+3. Put keys in a `.env` file or your environment, never in the settings file: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`. See [Keys in a .env file](#keys-in-a-env-file).
 4. Install the `live` extra, as in [Install](../README.md#1-install): `pip install "judge-jury-voter[live]"`, or `pip install -e ".[live]"` from a checkout.
+
+## Keys in a .env file
+
+`jjv` and `jjv-mcp` read `.env` files at startup, so keys need not live in a shell profile. Copy [`.env.example`](../.env.example) to `.env` and fill in the keys you use. Three files are read, and a variable already set in the environment always wins over all of them:
+
+| File | What it may set |
+|---|---|
+| The file named by `JJV_ENV_FILE` | Anything. It must exist. |
+| `~/.jjv/.env` | Anything, `JJV_` settings included |
+| `.env` in the directory `jjv` runs in | Only names ending in `_API_KEY` |
+
+The current directory gets less trust because JJV is often run inside a repository it is reviewing. A `.env` there could otherwise set `ANTHROPIC_BASE_URL` or `JJV_PROVIDERS_FILE` and send your keys to someone else's server. A `JJV_` setting found there is ignored with a note on stderr. Empty values set nothing, so a copied `.env.example` does not hide a Claude Code sign-in. `.env` and `.env.*` are gitignored, except `.env.example`.
+
+An MCP client starts `jjv-mcp` in a directory of its choosing, so for the server, `~/.jjv/.env` or `JJV_ENV_FILE` is the dependable place.
 
 ## Ask several models, then run the panel
 
